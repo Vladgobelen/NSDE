@@ -10,3 +10,6 @@
 [submodule "ns-widgets-lua"]
 	path = ns-widgets-lua
 	url = git@github.com:Vladgobelen/ns-widgets-lua.git
+[submodule "nstk"]
+	path = nstk
+	url = git@github.com:Vladgobelen/nstk.git
