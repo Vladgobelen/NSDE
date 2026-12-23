@@ -16,3 +16,6 @@
 [submodule "NSkbd"]
 	path = NSkbd
 	url = git@github.com:Vladgobelen/NSkbd.git
+[submodule "nswm-widgets-lua"]
+	path = nswm-widgets-lua
+	url = git@github.com:Vladgobelen/nswm-widgets-lua.git
