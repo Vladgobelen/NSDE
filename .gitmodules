@@ -13,3 +13,6 @@
 [submodule "nstk"]
 	path = nstk
 	url = git@github.com:Vladgobelen/nstk.git
+[submodule "NSkbd"]
+	path = NSkbd
+	url = git@github.com:Vladgobelen/NSkbd.git
