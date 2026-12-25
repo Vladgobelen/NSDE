@@ -19,3 +19,6 @@
 [submodule "nswm-widgets-lua"]
 	path = nswm-widgets-lua
 	url = git@github.com:Vladgobelen/nswm-widgets-lua.git
+[submodule "ns_powerd"]
+	path = ns_powerd
+	url = git@github.com:Vladgobelen/ns_powerd.git
