@@ -1,44 +1,42 @@
 # NSDE
 
-Лёгкая, событийно-ориентированная среда рабочего стола для X11 на Rust, созданная для минимального потребления ресурсов в простое и полной кастомизации через Lua.
+Лёгкая, событийно-ориентированная среда рабочего стола для X11, созданная для минимального потребления ресурсов в простое и полной кастомизации через Lua 5.4.
 
 ## Ключевые принципы
 
-* **Только события:** никаких фоновых циклов опроса — отрисовка происходит исключительно при реальных изменениях в X11, D-Bus или таймерах виджетов.
-* **Строгое разделение слоёв:** `nswm` управляет окнами, `nsbridge` собирает состояние системы и иконки, `nspanel` отрисовывает интерфейс, `NSkbd` управляет раскладкой и вводом, а вся логика декораций и виджетов вынесена в изолированный Lua-слой.
-* **Поддержка реальных приложений:** корректное определение и сохранение правил для нативных программ, Wine/Proton (`.exe` через `/proc/<pid>/maps`) и портативных `.AppImage` (через FUSE-демон и `.DirIcon`).
+* **Только события (без поллинга и таймеров):** процессы спят в `poll` с бесконечным таймаутом и просыпаются исключительно по реальным событиям от X11, Unix-сокетов, D-Bus, `inotify`, `timerfd` (граница минуты) и `/dev/input`.
+* **Строгое разделение слоёв:** `nstk` предоставляет базовые примитивы UI и изолированный Lua-движок (`_ENV`), `nswm` управляет окнами, `nsbridge` собирает состояние системы и иконки, `nspanel` размещает виджеты, `ns_powerd` управляет питанием и подсветкой, а вся прикладная логика и декорации вынесены в Lua.
+* **Поддержка реальных приложений:** корректное определение, иконки и сохранение правил (`~/.config/nswm/rules/`) для нативных программ, Wine/Proton (`.exe` через `/proc/<pid>/maps`), Flatpak и портативных `.AppImage` (через FUSE-демон и `.DirIcon`).
 
 ## Состав проекта
 
-* [nstk](https://github.com/Vladgobelen/nstk) — собственный GUI-тулкит на Rust (`tiny-skia` + `x11rb`): поля, якоря, скругления, слайдеры и вложенные всплывающие меню.
-* [nswm](https://github.com/Vladgobelen/nswm) — оконный менеджер для X11 с поддержкой EWMH, сохранения геометрии окон, режима `borderless` и Lua-декораций.
-* [nsbridge](https://github.com/Vladgobelen/nsbridge) — фоновый мост между X11/D-Bus и панелью: группировка окон, системный трей, раскладка клавиатуры и кеширование иконок.
-* [nspanel](https://github.com/Vladgobelen/nspanel) — модульная панель задач с динамическим расположением виджетов по краям экрана и поддержкой popup-меню.
-* [NSkbd](https://github.com/Vladgobelen/NSkbd) — демон управления раскладкой клавиатуры по окнам, конвертации набранного текста через `uinput` и проверки орфографии.
-* [ns-widgets-lua](https://github.com/Vladgobelen/ns-widgets-lua) — набор Lua-виджетов для панели (`app_menu` с разделами, список окон, трей, громкость, раскладка).
-* [nswm-widgets-lua](https://github.com/Vladgobelen/nswm-widgets-lua) — Lua-виджеты оконного менеджера (рамки, заголовок с выбором стороны кнопок, контекстное меню, диалоги настроек).
+* `nstk` (`Vladgobelen/nstk`) — собственный GUI-тулкит на Rust (`x11rb` + `FreeType` + `mlua`): базовый примитив `Field`, слои, якоря, программный рендеринг скруглений и альфы, слайдеры, поля ввода, вложенные `PopupMenu`, `PopupWindow`, `Tooltip` и глобальные хоткеи.
+* `nswm` (`Vladgobelen/nswm`) — репарентинг-оконный менеджер для X11 (EWMH/ICCCM) с полосным рендерингом рамок, индивидуальными правилами окон, режимом `borderless` и Lua-декорациями.
+* `nsbridge` (`Vladgobelen/nsbridge`) — фоновый демон-мост между X11/D-Bus и панелью: плоский список окон, системный трей (`StatusNotifierItem`), индекс `.desktop`-приложений, раскладка клавиатуры и кэширование иконок (`PNG`, `SVG`, `ICO`, `.exe`).
+* `nspanel` (`Vladgobelen/nspanel`) — модульная Dock-панель с поддержкой нескольких экземпляров по краям экрана, центрирования, режима `auto_hide` (через 1px `InputOnly` X11-сенсор) и перетаскивания виджетов.
+* `ns_powerd` (`Vladgobelen/ns_powerd`) — системный демон управления подсветкой `/sys/class/backlight`, сном экрана при простое (пробуждение по физическим устройствам `/dev/input/event*`), ограничением частоты CPU и блокировкой сна при работе `mpv`.
+* `NSkbd` (`Vladgobelen/NSkbd`) — демон управления раскладкой клавиатуры по окнам, конвертации набранного текста через `uinput` и проверки орфографии.
+* `ns-widgets-lua` (`Vladgobelen/ns-widgets-lua`) — набор Lua-виджетов для панели (`app_menu` с разделами, `window_list` с группировкой и закреплением, трей, громкость, раскладка, `brightness` с ночным светом RandR, часы и настройки DE).
+* `nswm-widgets-lua` (`Vladgobelen/nswm-widgets-lua`) — Lua-виджеты оконного менеджера (рамки, заголовок с выбором стороны кнопок, контекстное меню окна, тайлинг у краёв/углов, `Alt+Tab` и диалоги правил).
 
 ## Сборка и запуск
 
 Клонируйте основной репозиторий со всеми субмодулями:
 
-```bash
-git clone --recursive https://github.com/Vladgobelen/NSDE.git
-cd NSDE
-```
+    git clone --recursive git@github.com:Vladgobelen/NSDE.git
+    cd NSDE
 
 Соберите компоненты в `release`-режиме, установите виджеты и запустите сессию:
 
-```bash
-for dir in nswm nsbridge nspanel NSkbd; do
-    (cd "$dir" && cargo build --release)
-done
+    for dir in nswm nsbridge nspanel ns_powerd NSkbd; do
+        (cd "$dir" && cargo build --release)
+    done
 
-(cd ns-widgets-lua && ./install.sh)
-mkdir -p ~/.config/nswm && git clone https://github.com/Vladgobelen/nswm-widgets-lua.git ~/.config/nswm/widgets
+    (cd ns-widgets-lua && ./install.sh)
+    mkdir -p ~/.config/nswm && git clone git@github.com:Vladgobelen/nswm-widgets-lua.git ~/.config/nswm/widgets
 
-DISPLAY=:0 ./nswm/target/release/nswm &
-DISPLAY=:0 ./nsbridge/target/release/nsbridge &
-DISPLAY=:0 ./nspanel/target/release/nspanel &
-DISPLAY=:0 ./NSkbd/target/release/NSKeyboardLayoutSwitcher &
-```
+    sudo ./ns_powerd/target/release/ns_powerd &
+    DISPLAY=:0 ./nswm/target/release/nswm &
+    DISPLAY=:0 ./nsbridge/target/release/nsbridge &
+    DISPLAY=:0 ./nspanel/target/release/nspanel &
+    DISPLAY=:0 ./NSkbd/target/release/NSKeyboardLayoutSwitcher &
